@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Schéma Final Intégré - Diagramme de Séquence</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .download-section {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background-color: #e8f5e8;
+            border-radius: 8px;
+        }
+        .download-btn {
+            background-color: #4CAF50;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .download-btn:hover {
+            background-color: #45a049;
+        }
+        .svg-container {
+            text-align: center;
+            margin: 20px 0;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            background-color: white;
+        }
+        .instructions {
+            background-color: #f9f9f9;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .instructions h3 {
+            color: #333;
+            margin-top: 0;
+        }
+        .instructions ul {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+        .instructions li {
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🖼️ IMAGE 7 : Schéma Final Intégré</h1>
+        <h2>Diagramme de Séquence - Client ↔ Système_de_gestion</h2>
+        
+        <div class="download-section">
+            <h3>📥 Télécharger le Schéma</h3>
+            <p>Cliquez sur le bouton ci-dessous pour télécharger l'image SVG :</p>
+            <a href="schema_final_integre.svg" download="schema_final_integre.svg" class="download-btn">
+                📥 Télécharger SVG
+            </a>
+            <button onclick="downloadAsPNG()" class="download-btn">
+                📥 Télécharger PNG
+            </button>
+        </div>
+
+        <div class="instructions">
+            <h3>📋 Instructions de Téléchargement :</h3>
+            <ul>
+                <li><strong>Format SVG :</strong> Image vectorielle de haute qualité, modifiable</li>
+                <li><strong>Format PNG :</strong> Image bitmap, prête à imprimer</li>
+                <li><strong>Ouverture :</strong> Ouvrez le fichier dans votre navigateur ou un éditeur d'images</li>
+                <li><strong>Impression :</strong> L'image est optimisée pour l'impression</li>
+            </ul>
+        </div>
+
+        <div class="svg-container">
+            <h3>👀 Aperçu du Schéma</h3>
+            <object data="schema_final_integre.svg" type="image/svg+xml" width="100%" height="800">
+                Votre navigateur ne supporte pas l'affichage SVG.
+            </object>
+        </div>
+
+        <div class="instructions">
+            <h3>🎯 Description du Schéma :</h3>
+            <ul>
+                <li><strong>3 Acteurs :</strong> 👤 Client, 🖥️ Système de gestion, 🗄️ Base de données</li>
+                <li><strong>2 Phases :</strong> Demande de ticket (étapes 1-7) et Génération (étapes 8-13)</li>
+                <li><strong>4 Types de Messages :</strong> SYNC, RETURN, CREATE, ASYNC</li>
+                <li><strong>13 Étapes :</strong> Processus complet de génération de ticket</li>
+                <li><strong>Couleurs :</strong> 🔵 Bleu (Client), 🟠 Orange (Système), 🔴 Rouge (Base)</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        function downloadAsPNG() {
+            // Créer un canvas pour convertir SVG en PNG
+            const svg = document.querySelector('object');
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Définir la taille du canvas
+            canvas.width = 1200;
+            canvas.height = 800;
+            
+            // Créer une image à partir du SVG
+            const img = new Image();
+            img.onload = function() {
+                ctx.drawImage(img, 0, 0);
+                
+                // Créer le lien de téléchargement
+                const link = document.createElement('a');
+                link.download = 'schema_final_integre.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            };
+            
+            img.src = 'schema_final_integre.svg';
+        }
+    </script>
+</body>
+</html> 

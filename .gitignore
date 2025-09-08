@@ -1,0 +1,20 @@
+# Flutter/Dart
+**/build/
+**/.dart_tool/
+**/.packages
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/.metadata
+**/pubspec.lock
+**/.idea/
+**/.vscode/
+**/.gradle/
+**/android/local.properties
+**/ios/Pods/
+**/ios/.symlinks/
+**/linux/flutter/
+**/macos/Flutter/
+**/windows/flutter/
+**/web/.dart_tool/
+**/.DS_Store
+**/Thumbs.db

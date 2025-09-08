@@ -1,0 +1,226 @@
+@startuml "Relations Client - Système de Gestion"
+title Diagramme de Séquence - Relations Client ↔ Système de Gestion (app_ticket)
+
+actor "Client" as C
+participant "Système_de_gestion\n(app_ticket)" as SG
+participant "Firebase\nFirestore" as FB
+participant "Services\nMétier" as SM
+
+== Génération de Ticket ==
+
+C -> SG : Demande_tickets(type_service) [SYNC]
+activate SG
+
+SG -> SG : Valider_type_service(type_service) [SYNC]
+SG -> FB : getTickets() [SYNC]
+activate FB
+FB --> SG : Liste_tickets_existants
+deactivate FB
+
+SG -> SM : Calcul_prochain_numéro(liste_tickets) [SYNC]
+activate SM
+SM --> SG : Numéro_unique
+deactivate SM
+
+SG -> SG : Déterminer_statut_initial(numéro) [SYNC]
+SG -> FB : addTicket(nouveau_ticket) [CREATE]
+activate FB
+FB --> SG : Confirmation_création
+deactivate FB
+
+SG --> C : Confirmation_génération(numéro_ticket) [RETURN]
+SG -> C : distribier_notification("Ticket généré") [ASYNC]
+
+deactivate SG
+
+== Consultation de Position ==
+
+C -> SG : saiser_numeros_ticket(numéro) [SYNC]
+activate SG
+
+SG -> SG : Valider_format_numéro(numéro) [SYNC]
+SG -> FB : verifierTicket(numéro) [SYNC]
+activate FB
+FB --> SG : Données_ticket
+deactivate FB
+
+alt Ticket valide
+    SG -> SM : Calcul_position_ticket(numéro) [SYNC]
+    activate SM
+    SM -> FB : getPositionTicket(numéro) [SYNC]
+    activate FB
+    FB --> SM : Position_et_statistiques
+    deactivate FB
+    SM --> SG : Position_calculée
+    deactivate SM
+    
+    SG --> C : consulter_positions(position, temps_estimé) [RETURN]
+else Ticket invalide
+    SG --> C : Message_erreur("Ticket non trouvé") [RETURN]
+end
+
+deactivate SG
+
+== Annulation de Ticket ==
+
+C -> SG : Annuller_ticket(numéro) [SYNC]
+activate SG
+
+SG -> SG : Vérifier_existence_ticket(numéro) [SYNC]
+SG -> FB : getTicketById(numéro) [SYNC]
+activate FB
+FB --> SG : Données_ticket
+deactivate FB
+
+alt Ticket existe et annulable
+    SG -> SG : Valider_annulation(ticket) [SYNC]
+    SG -> FB : updateTicketStatus(numéro, "annule") [SYNC]
+    activate FB
+    FB --> SG : Confirmation_mise_à_jour
+    deactivate FB
+    
+    SG --> C : Confirmation_annulation() [RETURN]
+    SG -> C : distribier_notification("Ticket annulé") [ASYNC]
+else Ticket inexistant ou déjà traité
+    SG --> C : Message_erreur("Annulation impossible") [RETURN]
+end
+
+deactivate SG
+
+== Réception de Notifications ==
+
+SG -> C : distribier_notification(message) [ASYNC]
+activate C
+C -> SG : Accusé_réception() [ASYNC]
+deactivate C
+
+C -> SG : voir_recevoire_notification() [SYNC]
+activate SG
+SG -> FB : Récupérer_notifications() [SYNC]
+activate FB
+FB --> SG : Liste_notifications
+deactivate FB
+SG --> C : Afficher_notifications(liste) [RETURN]
+deactivate SG
+
+== Gestion des Erreurs ==
+
+C -> SG : Opération_invalide() [SYNC]
+activate SG
+SG -> SG : Gérer_erreur() [SYNC]
+SG --> C : Message_erreur_détaillé() [RETURN]
+deactivate SG
+
+@enduml
+
+@startuml "Types de Messages Détaillés"
+title Types de Messages entre Client et Système de Gestion
+
+actor "Client" as C
+participant "Système_de_gestion" as SG
+
+== Messages Synchrones (Synchronous) ==
+
+C -> SG : Demande_tickets() [SYNC]
+note right : L'émetteur attend une réponse immédiate
+SG --> C : Confirmation() [RETURN]
+
+== Messages Asynchrones (Asynchronous) ==
+
+SG -> C : distribier_notification() [ASYNC]
+note right : L'émetteur ne bloque pas
+C -> SG : Accusé_réception() [ASYNC]
+
+== Messages de Retour (Return) ==
+
+C -> SG : saiser_numeros_ticket() [SYNC]
+SG --> C : Validation_résultat() [RETURN]
+note right : Réponse à un message synchrone
+
+== Messages de Création (Create) ==
+
+SG -> SG : Créer_ticket() [CREATE]
+note right : Création d'un nouvel objet
+
+== Messages de Destruction (Destroy) ==
+
+SG -> SG : Supprimer_ticket() [DESTROY]
+note right : Suppression d'un objet
+
+@enduml
+
+@startuml "Flux de Communication Complet"
+title Flux de Communication Client ↔ Système de Gestion
+
+actor "Client" as C
+participant "Interface\nUtilisateur" as UI
+participant "Système_de_gestion" as SG
+participant "Services\nMétier" as SM
+database "Base de\nDonnées" as DB
+
+== Flux Principal : Génération de Ticket ==
+
+C -> UI : Sélectionne type de service
+UI -> SG : Demande_tickets(type) [SYNC]
+activate SG
+
+SG -> SM : Valider_demande(type) [SYNC]
+activate SM
+SM -> DB : Vérifier_disponibilité() [SYNC]
+activate DB
+DB --> SM : Statut_disponibilité
+deactivate DB
+SM --> SG : Validation_résultat
+deactivate SM
+
+SG -> SM : Générer_ticket(type) [CREATE]
+activate SM
+SM -> DB : Créer_enregistrement() [CREATE]
+activate DB
+DB --> SM : ID_ticket
+deactivate DB
+SM --> SG : Ticket_généré
+deactivate SM
+
+SG --> UI : Confirmation_génération(ticket) [RETURN]
+UI --> C : Affiche numéro de ticket
+
+SG -> C : Notification_génération() [ASYNC]
+
+deactivate SG
+
+== Flux Secondaire : Consultation ==
+
+C -> UI : Saisit numéro de ticket
+UI -> SG : saiser_numeros_ticket(numéro) [SYNC]
+activate SG
+
+SG -> SM : Valider_numéro(numéro) [SYNC]
+activate SM
+SM -> DB : Rechercher_ticket(numéro) [SYNC]
+activate DB
+DB --> SM : Données_ticket
+deactivate DB
+SM --> SG : Validation_résultat
+deactivate SM
+
+alt Ticket trouvé
+    SG -> SM : Calculer_position(numéro) [SYNC]
+    activate SM
+    SM -> DB : Obtenir_file_attente() [SYNC]
+    activate DB
+    DB --> SM : File_attente
+    deactivate DB
+    SM --> SG : Position_calculée
+    deactivate SM
+    
+    SG --> UI : Position_et_temps(position, temps) [RETURN]
+    UI --> C : Affiche position et temps estimé
+else Ticket non trouvé
+    SG --> UI : Erreur_ticket_inexistant() [RETURN]
+    UI --> C : Affiche message d'erreur
+end
+
+deactivate SG
+
+@enduml 

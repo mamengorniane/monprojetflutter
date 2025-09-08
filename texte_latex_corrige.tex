@@ -1,0 +1,460 @@
+\chapter{Analyse et conception du système}
+
+Ce chapitre présente l'analyse approfondie des besoins et la conception architecturale du système de gestion des files d'attente Après avoir identifié les problématiques dans le chapitre précédent, nous définissons ici les spécifications fonctionnelles et techniques qui permettront de répondre aux enjeux identifiés Cette phase de conception est cruciale car elle détermine la structure du système, ses fonctionnalités et son architecture technique, garantissant ainsi une solution adaptée aux contraintes des services publics et aux attentes des utilisateurs finaux
+
+L'approche adoptée combine une analyse des besoins centrée sur l'utilisateur avec une modélisation des processus métier, aboutissant à une architecture technique robuste et évolutive Cette méthodologie permet d'assurer la cohérence entre les exigences fonctionnelles et les choix d'implémentation technique
+
+\section{Analyse des besoins}
+
+\subsection{Besoins des utilisateurs finaux (clients)}
+
+Les utilisateurs finaux, représentés par les citoyens fréquentant les services publics, expriment plusieurs besoins fondamentaux :
+
+\begin{itemize}
+    \item \textbf{Génération de tickets} : Possibilité d'obtenir un numéro d'attente rapidement, soit sur place via une borne, soit à distance via une application mobile
+    \item \textbf{Suivi en temps réel} : Consultation de leur position dans la file d'attente et estimation du temps d'attente
+    \item \textbf{Transparence} : Visibilité sur l'avancement de la file et les délais estimés
+    \item \textbf{Flexibilité} : Possibilité d'annuler leur demande si nécessaire
+    \item \textbf{Notifications} : Alerte lorsque leur tour approche
+    \item \textbf{Accessibilité} : Interface simple et intuitive, adaptée à tous les publics
+\end{itemize}
+
+\subsection{Besoins du personnel administratif}
+
+Le personnel en charge de l'accueil et de la gestion des flux présente des besoins spécifiques :
+
+\begin{itemize}
+    \item \textbf{Gestion centralisée} : Interface permettant de visualiser l'ensemble de la file d'attente
+    \item \textbf{Contrôle des statuts} : Modification des états des tickets (en attente, en cours, terminé, annulé)
+    \item \textbf{Gestion des priorités} : Possibilité de traiter certains cas en priorité selon les circonstances
+    \item \textbf{Suppression de tickets} : Nettoyage de la file en cas d'absence ou d'erreur
+    \item \textbf{Statistiques} : Accès aux données d'affluence pour optimiser l'organisation
+    \item \textbf{Interface intuitive} : Outil simple à utiliser pour éviter la complexité en situation de stress
+\end{itemize}
+
+\subsection{Besoins organisationnels}
+
+L'institution elle-même a des exigences particulières :
+
+\begin{itemize}
+    \item \textbf{Performance} : Système réactif et fiable pour éviter les blocages
+    \item \textbf{Sécurité} : Protection des données et contrôle d'accès
+    \item \textbf{Évolutivité} : Capacité d'adaptation aux évolutions des besoins
+    \item \textbf{Maintenance} : Facilité de mise à jour et de correction
+    \item \textbf{Interopérabilité} : Intégration possible avec d'autres systèmes informatiques
+    \item \textbf{Conformité} : Respect des réglementations sur la protection des données
+\end{itemize}
+
+\section{Spécifications fonctionnelles}
+
+Le système se compose de deux applications complémentaires :
+
+\subsection{Application de génération et gestion (\texttt{app\_ticket})}
+\begin{itemize}
+    \item Interface de génération de tickets avec numérotation automatique
+ 
+    \item Fonctionnalités de suppression et modification des statuts
+    \item Visualisation en temps réel de l'état de la file
+\end{itemize}
+
+\subsection{Application de consultation (\texttt{suiviticket})}
+\begin{itemize}
+    \item Interface de vérification de tickets par numéro
+    \item Affichage de la position dans la file d'attente
+    \item Fonctionnalités d'annulation de demande
+    \item Système de notifications
+\end{itemize}
+
+\subsection{Base de données partagée}
+\begin{itemize}
+    \item Collection Firebase centralisée pour la synchronisation
+    \item Modèle de données unifié pour les tickets
+    \item Gestion des statuts cohérente entre les applications
+\end{itemize}
+
+\section{Modélisation des processus}
+
+\subsection{Diagrammes de flux}
+
+\subsubsection{Notion des diagrammes UML}
+
+Les diagrammes UML (Unified Modeling Language) sont des représentations graphiques standardisées qui permettent de modéliser les systèmes informatiques Dans notre contexte, ils servent à visualiser les interactions entre les acteurs (clients, personnel) et le système de gestion des files d'attente
+
+\subsubsection{Analyse des diagrammes de flux disponibles}
+
+\paragraph{1 Diagramme de Cas d'Utilisation (Use Case Diagram)}
+
+Le fichier \texttt{diagramme\_cas\_utilisation.puml} présente les cas d'usage principaux :
+
+\textbf{Acteurs identifiés :}
+\begin{itemize}
+    \item \textbf{Client} : Utilisateur final qui interagit avec le système
+    \item \textbf{Système\_de\_gestion} : Le système automatisé qui gère les tickets
+\end{itemize}
+
+\textbf{Cas d'usage principaux :}
+\begin{itemize}
+    \item \texttt{Demande\_tickets} : Le client demande la génération d'un ticket
+    \item \texttt{saisier\_numeros\_ticket} : Saisie du numéro pour consultation
+    \item \texttt{generer\_tickets} : Génération automatique par le système
+    \item \texttt{consulter\_positions} : Consultation de la position dans la file
+    \item \texttt{Annuller\_ticket} : Annulation d'un ticket
+    \item \texttt{distribier\_notification} : Distribution des notifications
+    \item \texttt{voir\_recevoire\_notification} : Réception et affichage des notifications
+\end{itemize}
+
+\textbf{Relations :}
+\begin{itemize}
+    \item \textbf{Include} : Relations d'inclusion montrant que certains cas d'usage en incluent d'autres
+    \item \textbf{Direct} : Relations directes entre acteurs et cas d'usage
+\end{itemize}
+
+\paragraph{2 Diagramme de Séquence (Sequence Diagram)}
+
+Le fichier \texttt{diagramme\_sequence\_demande\_generation.puml} montre les interactions temporelles :
+
+\textbf{Types de messages représentés :}
+\begin{itemize}
+    \item \textbf{[SYNC]} : Messages synchrones (l'émetteur attend une réponse)
+    \item \textbf{[CREATE]} : Messages de création d'objets
+    \item \textbf{[RETURN]} : Messages de retour
+    \item \textbf{[ASYNC]} : Messages asynchrones (pas d'attente de réponse)
+\end{itemize}
+
+\textbf{Flux principal :}
+\begin{enumerate}
+    \item Client → Système : \texttt{Demande\_tickets(type\_service)} [SYNC]
+    \item Système → Système : \texttt{Valider\_type\_service()} [SYNC]
+    \item Système → Base : \texttt{Récupérer\_tickets\_existants()} [SYNC]
+    \item Base → Système : \texttt{Liste\_tickets} [RETURN]
+    \item Système → Système : \texttt{Calculer\_prochain\_numéro()} [SYNC]
+    \item Système → Client : \texttt{Confirmation\_demande(numéro)} [RETURN]
+\end{enumerate}
+
+\paragraph{3 Diagramme de Séquence Client-Système}
+
+Le fichier \texttt{diagramme\_sequence\_client\_systeme.puml} détaille les interactions complètes :
+
+\textbf{Phases identifiées :}
+\begin{itemize}
+    \item \textbf{Génération de Ticket} : Processus complet de création
+    \item \textbf{Consultation de Position} : Vérification et calcul de position
+    \item \textbf{Annulation de Ticket} : Processus d'annulation
+    \item \textbf{Réception de Notifications} : Gestion des notifications
+    \item \textbf{Gestion des Erreurs} : Traitement des cas d'erreur
+\end{itemize}
+
+\subsection{Parcours utilisateur}
+
+\subsubsection{Parcours Client (\texttt{suiviticket})}
+
+\begin{enumerate}
+    \item \textbf{Arrivée sur le site} → Interface de vérification de ticket
+    \item \textbf{Saisie du numéro} → Validation du format (1-3 chiffres)
+    \item \textbf{Vérification} → Consultation de la base de données
+    \item \textbf{Affichage des résultats} → Position dans la file ou message d'erreur
+    \item \textbf{Actions possibles} → Consultation de position, annulation, notifications
+\end{enumerate}
+
+\subsubsection{Parcours Personnel (\texttt{app\_ticket})}
+
+\begin{enumerate}
+    \item \textbf{Connexion à l'interface} → Page d'accueil avec options
+    \item \textbf{Génération de tickets} → Création de nouveaux tickets
+    \item \textbf{Consultation de la file} → Liste des tickets en temps réel
+    \item \textbf{Gestion des statuts} → Modification des états (en cours, terminé, annulé)
+    \item \textbf{Suppression} → Nettoyage de la file d'attente
+\end{enumerate}
+
+\subsection{Cas d'usage}
+
+\subsubsection{Cas d'usage 1 : Génération de ticket}
+\begin{itemize}
+    \item \textbf{Acteur} : Client
+    \item \textbf{Précondition} : Présence sur le site du service public
+    \item \textbf{Scénario principal} :
+    \begin{enumerate}
+        \item Client sélectionne le type de service 
+        (Générer un ticket)
+        \item Système valide le type de service
+        \item Système récupère les tickets existants
+        \item Système calcule le prochain numéro
+        \item Système détermine le statut initial
+        \item Système crée le ticket en base
+        \item Système confirme la génération au client
+    \end{enumerate}
+    \item \textbf{Postcondition} : Ticket créé et ajouté à la file d'attente
+\end{itemize}
+
+\subsubsection{Cas d'usage 2 : Consultation de position}
+\begin{itemize}
+    \item \textbf{Acteur} : Client
+    \item \textbf{Précondition} : Possession d'un numéro de ticket valide
+    \item \textbf{Scénario principal} :
+    \begin{enumerate}
+        \item Client saisit son numéro de ticket
+        \item Système valide le format du numéro
+        \item Système recherche le ticket en base
+        \item Système calcule la position dans la file
+        \item Système affiche la position et le temps estimé
+    \end{enumerate}
+    \item \textbf{Postcondition} : Information de position obtenue
+\end{itemize}
+
+\subsubsection{Cas d'usage 3 : Annulation de ticket}
+\begin{itemize}
+    \item \textbf{Acteur} : Client
+    \item \textbf{Précondition} : Ticket existant et non encore traité
+    \item \textbf{Scénario principal} :
+    \begin{enumerate}
+        \item Client saisit son numéro de ticket
+        \item Système vérifie l'existence du ticket
+        \item Système valide que l'annulation est possible
+        \item Système met à jour le statut à "annulé"
+        \item Système confirme l'annulation
+    \end{enumerate}
+    \item \textbf{Postcondition} : Ticket marqué comme annulé
+\end{itemize}
+
+\section{Diagramme de Classe}
+
+Le diagramme de classe est un outil de modélisation UML qui représente la structure statique d'un système Il définit les entités principales (classes), leurs caractéristiques (attributs), leurs comportements (méthodes) et les relations qui les unissent Dans le contexte d'un système de gestion des files d'attente, ce diagramme constitue la base conceptuelle sur laquelle repose toute l'architecture du système
+
+\section{Analyse Conceptuelle des Classes}
+
+\subsection{La Classe Client}
+
+Cette classe représente l'utilisateur final du système Elle encapsule toutes les informations nécessaires pour identifier et suivre un client dans le système de file d'attente Les attributs permettent de stocker l'identité du client, sa position actuelle dans la file et le temps estimé d'attente Les méthodes offrent au client la possibilité d'interagir avec le système en consultant son état ou en annulant sa demande
+
+\subsection{La Classe Ticket}
+
+Cette classe représente l'élément central du système de file d'attente Chaque ticket constitue une demande de service formalisée Il contient un identifiant unique et une date de création qui permettent de tracer et gérer la demande Les méthodes de cette classe permettent de récupérer des informations essentielles comme la position dans la file et le temps d'attente estimé
+
+\section{La Relation d'Association}
+
+La relation "appartient" entre Client et Ticket illustre un principe fondamental de la gestion des files d'attente : chaque demande (ticket) est liée à un client spécifique Cette relation garantit la traçabilité et permet de maintenir l'intégrité des données La multiplicité indique qu'un client peut avoir plusieurs tickets (historique des demandes), mais chaque ticket ne peut appartenir qu'à un seul client
+
+\section{Implications Théoriques}
+
+\subsection{Séparation des Responsabilités}
+
+Le diagramme respecte le principe de séparation des responsabilités : la classe Client gère les informations personnelles et les actions du client, tandis que la classe Ticket gère les aspects liés à la demande de service
+
+\subsection{Encapsulation des Données}
+
+Chaque classe encapsule ses données et expose des méthodes contrôlées pour y accéder, respectant ainsi le principe d'encapsulation de la programmation orientée objet
+
+\subsection{Modularité du Système}
+
+L'organisation en classes distinctes permet une évolution et une maintenance facilitées du système Chaque classe peut être modifiée indépendamment des autres
+
+\section{Cohérence avec les Besoins Métier}
+
+Ce modèle conceptuel répond directement aux besoins identifiés dans l'analyse :
+
+\begin{itemize}
+    \item \textbf{Identification unique} des clients et des demandes
+    \item \textbf{Suivi en temps réel} de la position dans la file
+    \item \textbf{Estimation du temps d'attente} pour améliorer l'expérience utilisateur
+    \item \textbf{Flexibilité} permettant l'annulation des demandes
+    \item \textbf{Traçabilité} complète des interactions
+\end{itemize}
+
+\section{Fondement pour l'Architecture}
+
+Ce diagramme de classe constitue la base conceptuelle qui guide :
+
+\begin{itemize}
+    \item La conception de la base de données
+    \item L'implémentation des algorithmes de gestion de file
+    \item La définition des interfaces utilisateur
+    \item L'établissement des règles de sécurité et d'accès
+\end{itemize}
+
+Le modèle proposé établit ainsi les fondements théoriques solides pour un système de gestion des files d'attente efficace et évolutif
+
+\subsection{Architecture du système}
+
+\subsubsection{Architecture générale}
+
+Le diagramme de classe révèle l'architecture orientée objet du système définie dans la section 2.4.1 :
+
+\begin{itemize}
+    \item \textbf{Séparation des responsabilités :}
+    \begin{itemize}
+        \item Classe \texttt{Client} : Gestion des informations utilisateur et interactions
+        \item Classe \texttt{Ticket} : Gestion des demandes et suivi administratif
+        \item Relation \texttt{appartient} : Couplage lâche entre les entités
+    \end{itemize}
+    
+    \item \textbf{Architecture en couches :}
+    \begin{itemize}
+        \item Couche métier : Logique des classes \texttt{Client} et \texttt{Ticket}
+        \item Couche de persistance : Stockage des attributs en base de données
+        \item Couche de présentation : Interface utilisateur basée sur ces modèles
+    \end{itemize}
+\end{itemize}
+
+\subsubsection{Choix technologiques}
+
+Le diagramme influence les choix technologiques identifiés dans la section 2.4.2 :
+
+\begin{itemize}
+    \item \textbf{Modèle de données :}
+    \begin{itemize}
+        \item Structure adaptée aux bases de données NoSQL (Firebase Firestore)
+        \item Support des relations hiérarchiques
+        \item Optimisation pour les requêtes en temps réel
+    \end{itemize}
+    
+    \item \textbf{Framework Flutter :}
+    \begin{itemize}
+        \item Modèles de données compatibles avec le système de widgets
+        \item Gestion d'état basée sur les classes métier
+        \item Synchronisation bidirectionnelle avec la base de données
+    \end{itemize}
+\end{itemize}
+
+\subsubsection{Sécurité et performance}
+
+Le diagramme intègre les considérations de sécurité et performance définies dans la section 2.4.3 :
+
+\begin{itemize}
+    \item \textbf{Sécurité des données :}
+    \begin{itemize}
+        \item Identifiants uniques (\texttt{id\_client}, \texttt{numero\_tick}) pour la traçabilité
+        \item Horodatage (\texttt{date\_de\_creation\_tick}) pour l'audit
+        \item Relation contrôlée entre \texttt{Client} et \texttt{Ticket}
+    \end{itemize}
+    
+    \item \textbf{Performance :}
+    \begin{itemize}
+        \item Attributs optimisés pour les requêtes fréquentes (\texttt{position\_Actuelle}, \texttt{temp\_Estime})
+        \item Méthodes de calcul local pour réduire les appels réseau
+        \item Structure permettant l'indexation efficace en base de données
+    \end{itemize}
+\end{itemize}
+
+\subsection{Correspondance avec les applications}
+
+\subsubsection{Application \texttt{app\_ticket}}
+
+L'application client implémente directement les fonctionnalités modélisées dans la classe \texttt{Client} :
+
+\begin{itemize}
+    \item Génération de \texttt{Ticket} pour les \texttt{Client}s
+    \item Utilisation des attributs \texttt{position\_Actuelle} et \texttt{temp\_Estime} pour l'affichage
+    \item Mise en œuvre de la méthode \texttt{consulterEtate()} pour le suivi
+    \item Interface utilisateur basée sur les attributs de la classe \texttt{Client}
+\end{itemize}
+
+\subsubsection{Application \texttt{suiviticket}}
+
+L'application administrative exploite les fonctionnalités de la classe \texttt{Ticket} :
+
+\begin{itemize}
+    \item Exploitation des méthodes \texttt{getPosition()} et \texttt{getTemp\_estimer()} pour la gestion administrative
+    \item Gestion de la relation \texttt{appartient} pour la traçabilité des demandes
+    \item Implémentation de la méthode \texttt{annulerDemande()} pour les annulations
+    \item Interface de contrôle basée sur les attributs de la classe \texttt{Ticket}
+\end{itemize}
+
+\subsection{Conclusion de la modélisation}
+
+Ce diagramme de classe constitue la base conceptuelle qui guide l'implémentation technique des deux applications, assurant la cohérence entre la modélisation métier et l'architecture logicielle Il établit un pont entre les besoins identifiés dans l'analyse et les spécifications techniques de l'implémentation, garantissant que le système développé répond fidèlement aux exigences métier définies dans le chapitre 2
+
+\section{Architecture du système}
+
+\subsection{Architecture générale}
+
+\subsubsection{Architecture en couches}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    box/.style={rectangle, draw, minimum width=2cm, minimum height=1cm, align=center},
+    layer/.style={rectangle, draw, minimum width=8cm, minimum height=2cm, align=center, fill=gray!20}
+]
+    % Interface Utilisateur
+    \node[layer] (ui) at (0,0) {\textbf{Interface Utilisateur}};
+    \node[box] (app1) at (-2,-1) {\texttt{app\_ticket}\\(Admin)};
+    \node[box] (app2) at (2,-1) {\texttt{suiviticket}\\(Client)};
+    
+    % Couche Services
+    \node[layer] (services) at (0,-3) {\textbf{Couche Services}};
+    \node[box] (service1) at (-2,-4) {FirestoreService};
+    \node[box] (service2) at (2,-4) {TicketService};
+    
+    % Base de Données
+    \node[layer] (db) at (0,-6) {\textbf{Base de Données}};
+    \node[box] (firebase) at (0,-7) {Firebase Firestore\\Collection 'tickets'};
+    
+    % Flèches
+    \draw[->] (app1) -- (service1);
+    \draw[->] (app2) -- (service2);
+    \draw[->] (service1) -- (firebase);
+    \draw[->] (service2) -- (firebase);
+\end{tikzpicture}
+\caption{Architecture en couches du système}
+\label{fig:architecture}
+\end{figure}
+
+\subsubsection{Flux de données}
+\begin{enumerate}
+    \item \textbf{Génération} : \texttt{app\_ticket} → FirestoreService → Firebase
+    \item \textbf{Consultation} : \texttt{suiviticket} → TicketService → Firebase
+    \item \textbf{Synchronisation} : Firebase → Les deux applications en temps réel
+\end{enumerate}
+
+\subsection{Choix technologiques}
+
+\subsubsection{Framework de développement}
+\begin{itemize}
+    \item \textbf{Flutter} : Permet le développement cross-platform (Android, iOS, Web)
+    \item \textbf{Dart} : Langage moderne avec typage statique
+    \item \textbf{Material Design 3} : Interface utilisateur moderne et accessible
+\end{itemize}
+
+\subsubsection{Base de données}
+\begin{itemize}
+    \item \textbf{Firebase Firestore} : Base de données NoSQL temps réel
+    \item \textbf{Avantages} : Synchronisation automatique, scalabilité, facilité d'utilisation
+    \item \textbf{Structure} : Collection 'tickets' avec documents contenant les données des tickets
+\end{itemize}
+
+\subsubsection{Architecture logicielle}
+\begin{itemize}
+    \item \textbf{Pattern MVC} : Séparation claire entre Modèle, Vue et Contrôleur
+    \item \textbf{Services} : Logique métier séparée dans des services dédiés
+    \item \textbf{Streams} : Utilisation de StreamBuilder pour les mises à jour temps réel
+\end{itemize}
+
+\subsection{Sécurité et performance}
+
+\subsubsection{Sécurité}
+\begin{itemize}
+    \item \textbf{Validation des données} : Vérification côté client et serveur
+    \item \textbf{Contrôle d'accès} : Interface administrative protégée
+    \item \textbf{Chiffrement} : Communications HTTPS avec Firebase
+    \item \textbf{Protection contre les injections} : Validation des entrées utilisateur
+\end{itemize}
+
+\subsubsection{Performance}
+\begin{itemize}
+    \item \textbf{Optimisation des requêtes} : Requêtes Firestore optimisées
+    \item \textbf{Mise en cache} : Données fréquemment consultées en cache
+    \item \textbf{Interface réactive} : Feedback utilisateur immédiat
+    \item \textbf{Gestion des états} : États de connexion et d'erreur gérés
+\end{itemize}
+
+\subsubsection{Fiabilité}
+\begin{itemize}
+    \item \textbf{Gestion des erreurs} : Traitement des erreurs réseau et métier
+    \item \textbf{Sauvegarde} : Données sauvegardées automatiquement par Firebase
+    \item \textbf{Monitoring} : Suivi des performances via Firebase Analytics
+    \item \textbf{Récupération} : Procédures de récupération en cas de panne
+\end{itemize}
+
+\subsection{Fonctionnement des images}
+
+Cette architecture garantit une solution robuste, évolutive et adaptée aux contraintes des services publics, avec une séparation claire des responsabilités et une gestion efficace des données en temps réel

@@ -1,0 +1,168 @@
+@startuml "Génération de ticket"
+title Diagramme de séquence - Génération de ticket
+
+actor "Client" as C
+participant "App Client\n(app_ticket)" as AC
+participant "Firebase\nFirestore" as FB
+participant "App Admin\n(suiviticket)" as AA
+actor "Personnel" as P
+
+C -> AC : Sélectionne "Versement" ou "Retrait"
+activate AC
+
+AC -> FB : getTickets() - Récupère tous les tickets
+activate FB
+FB --> AC : Liste des tickets existants
+deactivate FB
+
+AC -> AC : Calcule le prochain numéro
+AC -> AC : Détermine le statut initial\n(attente ou en_cours)
+
+AC -> FB : addTicket() - Crée un nouveau ticket
+activate FB
+FB --> AC : Confirmation de création
+deactivate FB
+
+AC --> C : Affiche "Ticket généré !"
+deactivate AC
+
+note over AC, FB : Écoute en temps réel des changements
+FB -> AA : Notification de nouveau ticket
+activate AA
+AA --> P : Affichage du nouveau ticket
+deactivate AA
+
+@enduml
+
+@startuml "Vérification et suivi"
+title Diagramme de séquence - Vérification et suivi
+
+actor "Client" as C
+participant "App Admin\n(suiviticket)" as AA
+participant "Firebase\nFirestore" as FB
+actor "Personnel" as P
+
+C -> AA : Saisit le numéro de ticket
+activate AA
+
+AA -> FB : verifierTicket(numero)
+activate FB
+FB --> AA : Données du ticket
+deactivate FB
+
+AA -> AA : Vérifie la validité du ticket
+
+alt Ticket valide
+    AA --> C : Affiche l'état de la demande
+    AA -> FB : getPositionTicket(numero)
+    activate FB
+    FB --> AA : Position et statistiques
+    deactivate FB
+    AA --> C : Affiche position et temps estimé
+else Ticket invalide
+    AA --> C : Affiche message d'erreur
+end
+
+deactivate AA
+
+@enduml
+
+@startuml "Gestion administrative"
+title Diagramme de séquence - Gestion administrative
+
+actor "Personnel" as P
+participant "App Admin\n(suiviticket)" as AA
+participant "Firebase\nFirestore" as FB
+actor "Client" as C
+
+P -> AA : Sélectionne un ticket
+activate AA
+
+AA -> FB : Récupère les détails du ticket
+activate FB
+FB --> AA : Données complètes du ticket
+deactivate FB
+
+AA --> P : Affiche les informations
+
+P -> AA : Met à jour le statut
+AA -> FB : mettreAJourStatut(numero, status)
+activate FB
+FB --> AA : Confirmation de mise à jour
+deactivate FB
+
+AA --> P : Confirmation visuelle
+
+note over FB, C : Notification de changement (si configuré)
+FB -> C : Notification de changement de statut
+
+deactivate AA
+
+@enduml
+
+@startuml "États des tickets"
+title Diagramme d'état - Cycle de vie d'un ticket
+
+[*] --> attente : Ticket créé
+attente --> en_cours : Personnel commence le traitement
+en_cours --> termine : Traitement terminé avec succès
+en_cours --> attente : Remise en attente
+attente --> annule : Ticket annulé
+en_cours --> annule : Ticket annulé pendant traitement
+termine --> [*] : Fin du cycle
+annule --> [*] : Fin du cycle
+
+note right of attente : État initial\naprès génération
+note right of en_cours : En cours\nde traitement
+note right of termine : Traitement\nréussi
+note right of annule : Ticket\nannulé
+
+@enduml
+
+@startuml "Architecture système"
+title Architecture du système de gestion des files d'attente
+
+package "Application Client" {
+    [GenerateTicketPage]
+    [TicketsListPage]
+    [TicketDetailPage]
+    [FirestoreService]
+}
+
+package "Application Administrative" {
+    [TicketVerificationPage]
+    [EtatPage]
+    [AnnulationPage]
+    [NotificationPage]
+    [TicketService]
+}
+
+database "Firebase Firestore" {
+    [Collection tickets]
+}
+
+actor "Client" as C
+actor "Personnel" as P
+
+C --> [GenerateTicketPage]
+C --> [TicketsListPage]
+C --> [TicketDetailPage]
+
+P --> [TicketVerificationPage]
+P --> [EtatPage]
+P --> [AnnulationPage]
+P --> [NotificationPage]
+
+[GenerateTicketPage] --> [FirestoreService]
+[TicketsListPage] --> [FirestoreService]
+[TicketDetailPage] --> [FirestoreService]
+
+[TicketVerificationPage] --> [TicketService]
+[EtatPage] --> [TicketService]
+[AnnulationPage] --> [TicketService]
+[NotificationPage] --> [TicketService]
+
+[FirestoreService] --> [Collection tickets]
+[TicketService] --> [Collection tickets]
+
+@enduml 

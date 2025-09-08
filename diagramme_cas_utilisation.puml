@@ -1,0 +1,153 @@
+@startuml "Diagramme de Cas d'Utilisation - Système de Gestion des Files d'Attente"
+title Diagramme de Cas d'Utilisation - Système de Gestion des Files d'Attente
+
+left to right direction
+
+actor "Client" as C
+actor "Systeme_de_gestion" as SG
+
+rectangle "Système de gestion des files d'attente" {
+    usecase "Demande_tickets" as DT
+    usecase "saisier_numeros_ticket" as SNT
+    usecase "generer_tickets" as GT
+    usecase "consulter_positions" as CP
+    usecase "Annuller_ticket" as AT
+    usecase "distribier_notification" as DN
+    usecase "voir_recevoire_notification" as VRN
+}
+
+' Relations directes avec le Client
+C --> DT
+C --> SNT
+C --> CP
+C --> AT
+
+' Relations directes avec le Système de Gestion
+SG --> GT
+SG --> DN
+
+' Relations d'inclusion (include)
+DT ..> SNT : <<include>>
+DT ..> GT : <<include>>
+SNT ..> CP : <<include>>
+SNT ..> AT : <<include>>
+SNT ..> VRN : <<include>>
+DN ..> VRN : <<include>>
+
+note right of DT : Le client peut demander\ngénération d'un ticket
+note right of SNT : Saisie du numéro\nde ticket pour consultation
+note right of GT : Génération automatique\ndes tickets par le système
+note right of CP : Consultation de la position\ndans la file d'attente
+note right of AT : Annulation d'un ticket\npar le client
+note right of DN : Distribution des notifications\npar le système
+note right of VRN : Affichage et réception\ndes notifications
+
+@enduml
+
+@startuml "Relations Détaillées Client-Système"
+title Relations Détaillées entre Client et Système de Gestion
+
+package "Interface Client (app_ticket)" {
+    [GenerateTicketPage] as GTP
+    [TicketsListPage] as TLP
+    [TicketDetailPage] as TDP
+}
+
+package "Interface Administrative (suiviticket)" {
+    [TicketVerificationPage] as TVP
+    [EtatPage] as EP
+    [AnnulationPage] as AP
+    [NotificationPage] as NP
+}
+
+package "Services Backend" {
+    [FirestoreService] as FS
+    [TicketService] as TS
+}
+
+database "Firebase Firestore" {
+    [Collection tickets] as CT
+}
+
+actor "Client" as C
+actor "Personnel" as P
+
+' Relations Client avec app_ticket
+C --> GTP : Génère ticket
+C --> TLP : Consulte liste
+C --> TDP : Voir détails
+
+' Relations Personnel avec suiviticket
+P --> TVP : Vérifie ticket
+P --> EP : Suit état
+P --> AP : Annule ticket
+P --> NP : Gère notifications
+
+' Relations avec les services
+GTP --> FS : Crée ticket
+TLP --> FS : Récupère tickets
+TDP --> FS : Récupère détails
+
+TVP --> TS : Vérifie ticket
+EP --> TS : Calcule position
+AP --> TS : Met à jour statut
+NP --> TS : Gère notifications
+
+' Relations avec la base de données
+FS --> CT : CRUD operations
+TS --> CT : Queries métier
+
+@enduml
+
+@startuml "Flux de Données Principal"
+title Flux de Données entre Client et Système
+
+participant "Client" as C
+participant "App Client\n(app_ticket)" as AC
+participant "Firebase\nFirestore" as FB
+participant "App Admin\n(suiviticket)" as AA
+participant "Personnel" as P
+
+== Génération de Ticket ==
+C -> AC : Demande_tickets
+activate AC
+AC -> FB : Récupère tickets existants
+FB --> AC : Liste des tickets
+AC -> AC : Calcule prochain numéro
+AC -> FB : Crée nouveau ticket
+FB --> AC : Confirmation
+AC --> C : "Ticket généré !"
+deactivate AC
+
+== Consultation de Position ==
+C -> AA : saisier_numeros_ticket
+activate AA
+AA -> FB : Recherche ticket
+FB --> AA : Données du ticket
+AA -> AA : Vérifie validité
+alt Ticket valide
+    AA -> FB : Calcule position
+    FB --> AA : Position et statistiques
+    AA --> C : Affiche position
+else Ticket invalide
+    AA --> C : Message d'erreur
+end
+deactivate AA
+
+== Annulation de Ticket ==
+C -> AA : Annuller_ticket
+activate AA
+AA -> FB : Met à jour statut
+FB --> AA : Confirmation
+AA --> C : Confirmation annulation
+deactivate AA
+
+== Notifications ==
+FB -> AA : distribier_notification
+activate AA
+AA --> P : Nouvelle notification
+AA -> FB : Enregistre notification
+FB --> AA : Confirmation
+deactivate AA
+
+@enduml 

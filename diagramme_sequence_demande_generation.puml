@@ -1,0 +1,152 @@
+@startuml "Diagramme de Séquence - Demande_tickets et generer_tickets"
+title Diagramme de Séquence - Relations Client ↔ Système_de_gestion\nCas d'utilisation : Demande_tickets et generer_tickets
+
+actor "Client" as C
+participant "Système_de_gestion\n(app_ticket)" as SG
+participant "Base de\nDonnées" as DB
+
+== Cas d'utilisation : Demande_tickets ==
+
+C -> SG : Demande_tickets(type_service) [SYNC]
+activate SG
+
+SG -> SG : Valider_type_service(type_service) [SYNC]
+note right : Validation du type de service\n(Versement ou Retrait)
+
+SG -> DB : Récupérer_tickets_existants() [SYNC]
+activate DB
+DB --> SG : Liste_tickets
+deactivate DB
+
+SG -> SG : Calculer_prochain_numéro(liste_tickets) [SYNC]
+note right : Détermination du numéro\nunique suivant
+
+SG -> SG : Déterminer_statut_initial(numéro) [SYNC]
+note right : Statut initial : 'attente' ou 'en_cours'
+
+SG --> C : Confirmation_demande(numéro_ticket) [RETURN]
+note right : Retour du numéro de ticket\ngénéré au client
+
+deactivate SG
+
+== Cas d'utilisation : generer_tickets ==
+
+SG -> SG : generer_tickets(type_service, numéro) [CREATE]
+activate SG
+note right : Création du ticket dans\nle système
+
+SG -> DB : Créer_ticket(ticket_data) [CREATE]
+activate DB
+note right : Persistance du ticket\nen base de données
+DB --> SG : Confirmation_création
+deactivate DB
+
+SG -> SG : Mettre_à_jour_file_attente() [SYNC]
+note right : Mise à jour de la file\nd'attente
+
+SG -> C : distribier_notification("Ticket généré") [ASYNC]
+note right : Notification asynchrone\nde génération
+
+SG --> SG : Finaliser_génération() [SYNC]
+deactivate SG
+
+== Flux Complet Intégré ==
+
+C -> SG : Demande_tickets("Versement") [SYNC]
+activate SG
+
+SG -> SG : Valider_type_service("Versement") [SYNC]
+SG -> DB : Récupérer_tickets_existants() [SYNC]
+activate DB
+DB --> SG : Liste_tickets
+deactivate DB
+
+SG -> SG : Calculer_prochain_numéro(liste_tickets) [SYNC]
+SG -> SG : Déterminer_statut_initial(numéro) [SYNC]
+
+SG --> C : Confirmation_demande(numéro_ticket) [RETURN]
+
+SG -> SG : generer_tickets("Versement", numéro) [CREATE]
+SG -> DB : Créer_ticket(ticket_data) [CREATE]
+activate DB
+DB --> SG : Confirmation_création
+deactivate DB
+
+SG -> SG : Mettre_à_jour_file_attente() [SYNC]
+SG -> C : distribier_notification("Ticket généré") [ASYNC]
+SG --> SG : Finaliser_génération() [SYNC]
+
+deactivate SG
+
+@enduml
+
+@startuml "Types de Messages Détaillés"
+title Types de Messages - Demande_tickets et generer_tickets
+
+actor "Client" as C
+participant "Système_de_gestion" as SG
+
+== Messages Synchrones (Synchronous) ==
+
+C -> SG : Demande_tickets(type_service) [SYNC]
+note right : **Caractéristiques :**\n- L'émetteur attend une réponse immédiate\n- Opération bloquante\n- Validation en temps réel
+SG --> C : Confirmation_demande(numéro) [RETURN]
+
+== Messages de Retour (Return) ==
+
+SG --> C : Confirmation_demande(numéro_ticket) [RETURN]
+note right : **Caractéristiques :**\n- Réponse à un message synchrone\n- Contient le résultat de l'opération\n- Confirmation de succès
+
+== Messages de Création (Create) ==
+
+SG -> SG : generer_tickets(type, numéro) [CREATE]
+note right : **Caractéristiques :**\n- Création d'un nouvel objet ticket\n- Initialisation des données\n- Génération d'identifiant unique
+
+== Messages Asynchrones (Asynchronous) ==
+
+SG -> C : distribier_notification(message) [ASYNC]
+note right : **Caractéristiques :**\n- L'émetteur ne bloque pas\n- Notification en arrière-plan\n- Pas d'attente de réponse
+
+@enduml
+
+@startuml "Relations et Flux de Données"
+title Relations entre Client et Système_de_gestion
+
+actor "Client" as C
+participant "Système_de_gestion" as SG
+database "Base de\nDonnées" as DB
+
+== Relation 1 : Demande de Ticket ==
+
+C -> SG : Demande_tickets(type_service)
+note right : **Relation :** Client initie la demande\n**Type :** Message synchrone\n**Données :** Type de service
+
+SG -> DB : Récupérer_tickets_existants()
+note right : **Relation :** Consultation base de données\n**Type :** Message synchrone\n**Données :** Liste des tickets
+
+SG --> C : Confirmation_demande(numéro_ticket)
+note right : **Relation :** Retour de confirmation\n**Type :** Message de retour\n**Données :** Numéro de ticket généré
+
+== Relation 2 : Génération de Ticket ==
+
+SG -> SG : generer_tickets(type, numéro)
+note right : **Relation :** Création interne du ticket\n**Type :** Message de création\n**Données :** Type et numéro
+
+SG -> DB : Créer_ticket(ticket_data)
+note right : **Relation :** Persistance en base\n**Type :** Message de création\n**Données :** Données complètes du ticket
+
+SG -> C : distribier_notification(message)
+note right : **Relation :** Notification de génération\n**Type :** Message asynchrone\n**Données :** Message de confirmation
+
+== Flux Intégré ==
+
+C -> SG : Demande_tickets("Versement")
+SG -> DB : Récupérer_tickets_existants()
+DB --> SG : Liste_tickets
+SG --> C : Confirmation_demande(numéro)
+SG -> SG : generer_tickets("Versement", numéro)
+SG -> DB : Créer_ticket(ticket_data)
+DB --> SG : Confirmation_création
+SG -> C : distribier_notification("Ticket généré")
+
+@enduml 

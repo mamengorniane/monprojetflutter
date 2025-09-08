@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1200" height="800" xmlns="http://www.w3.org/2000/svg">
+  <!-- Style definitions -->
+  <defs>
+    <style>
+      .title { font-family: Arial, sans-serif; font-size: 24px; font-weight: bold; fill: #333; }
+      .subtitle { font-family: Arial, sans-serif; font-size: 18px; font-weight: bold; fill: #555; }
+      .label { font-family: Arial, sans-serif; font-size: 14px; font-weight: bold; fill: #333; }
+      .text { font-family: Arial, sans-serif; font-size: 12px; fill: #333; }
+      .small-text { font-family: Arial, sans-serif; font-size: 10px; fill: #666; }
+      .client-box { fill: #4A90E2; stroke: #2171B5; stroke-width: 2; }
+      .system-box { fill: #FF9800; stroke: #E65100; stroke-width: 2; }
+      .db-box { fill: #F44336; stroke: #C62828; stroke-width: 2; }
+      .phase-box { fill: #E8F5E8; stroke: #4CAF50; stroke-width: 1; }
+      .arrow { stroke: #333; stroke-width: 2; fill: none; marker-end: url(#arrowhead); }
+      .return-arrow { stroke: #333; stroke-width: 2; stroke-dasharray: 5,5; fill: none; marker-end: url(#arrowhead); }
+      .sync-arrow { stroke: #2196F3; stroke-width: 3; fill: none; marker-end: url(#arrowhead); }
+      .create-arrow { stroke: #FF9800; stroke-width: 3; fill: none; marker-end: url(#arrowhead); }
+      .async-arrow { stroke: #F44336; stroke-width: 2; fill: none; marker-end: url(#arrowhead); }
+    </style>
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#333" />
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="800" fill="#FFFFFF"/>
+
+  <!-- Title -->
+  <text x="600" y="30" text-anchor="middle" class="title">SCHÉMA FINAL INTÉGRÉ - DIAGRAMME DE SÉQUENCE</text>
+  <text x="600" y="55" text-anchor="middle" class="subtitle">Client ↔ Système_de_gestion (Demande_tickets et generer_tickets)</text>
+
+  <!-- Actors -->
+  <!-- Client -->
+  <rect x="50" y="100" width="150" height="80" class="client-box" rx="10"/>
+  <text x="125" y="125" text-anchor="middle" class="label" fill="white">👤 CLIENT</text>
+  <text x="125" y="145" text-anchor="middle" class="text" fill="white">(Utilisateur)</text>
+  <text x="125" y="165" text-anchor="middle" class="small-text" fill="white">Demande de ticket</text>
+
+  <!-- System -->
+  <rect x="525" y="100" width="150" height="80" class="system-box" rx="10"/>
+  <text x="600" y="125" text-anchor="middle" class="label" fill="white">🖥️ SYSTÈME</text>
+  <text x="600" y="145" text-anchor="middle" class="text" fill="white">DE GESTION</text>
+  <text x="600" y="165" text-anchor="middle" class="small-text" fill="white">(app_ticket)</text>
+
+  <!-- Database -->
+  <rect x="1000" y="100" width="150" height="80" class="db-box" rx="10"/>
+  <text x="1075" y="125" text-anchor="middle" class="label" fill="white">🗄️ BASE</text>
+  <text x="1075" y="145" text-anchor="middle" class="text" fill="white">DE DONNÉES</text>
+  <text x="1075" y="165" text-anchor="middle" class="small-text" fill="white">(Firebase)</text>
+
+  <!-- Phase 1: Demande -->
+  <rect x="20" y="220" width="1160" height="200" class="phase-box" rx="5"/>
+  <text x="600" y="240" text-anchor="middle" class="subtitle">🎫 PHASE 1 : DEMANDE DE TICKET (Étapes 1-7)</text>
+
+  <!-- Phase 1 Messages -->
+  <!-- 1. Demande_tickets -->
+  <line x1="200" y1="280" x2="525" y2="280" class="sync-arrow"/>
+  <text x="362" y="275" text-anchor="middle" class="text">1. Demande_tickets("Versement")</text>
+
+  <!-- 2. Valider_type_service -->
+  <line x1="600" y1="300" x2="600" y2="300" class="sync-arrow"/>
+  <text x="620" y="305" class="text">2. Valider_type_service()</text>
+
+  <!-- 3. Récupérer_tickets -->
+  <line x1="675" y1="320" x2="1000" y2="320" class="sync-arrow"/>
+  <text x="837" y="315" text-anchor="middle" class="text">3. Récupérer_tickets_existants()</text>
+
+  <!-- 4. Liste_tickets -->
+  <line x1="1000" y1="340" x2="675" y2="340" class="return-arrow"/>
+  <text x="837" y="335" text-anchor="middle" class="text">4. Liste_tickets</text>
+
+  <!-- 5. Calculer_numéro -->
+  <line x1="600" y1="360" x2="600" y2="360" class="sync-arrow"/>
+  <text x="620" y="365" class="text">5. Calculer_prochain_numéro()</text>
+
+  <!-- 6. Déterminer_statut -->
+  <line x1="600" y1="380" x2="600" y2="380" class="sync-arrow"/>
+  <text x="620" y="385" class="text">6. Déterminer_statut_initial()</text>
+
+  <!-- 7. Confirmation -->
+  <line x1="525" y1="400" x2="200" y2="400" class="return-arrow"/>
+  <text x="362" y="395" text-anchor="middle" class="text">7. Confirmation_demande(numéro)</text>
+
+  <!-- Phase 2: Génération -->
+  <rect x="20" y="460" width="1160" height="200" class="phase-box" rx="5"/>
+  <text x="600" y="480" text-anchor="middle" class="subtitle">🎫 PHASE 2 : GÉNÉRATION DE TICKET (Étapes 8-13)</text>
+
+  <!-- Phase 2 Messages -->
+  <!-- 8. generer_tickets -->
+  <line x1="600" y1="520" x2="600" y2="520" class="create-arrow"/>
+  <text x="620" y="525" class="text">8. generer_tickets()</text>
+
+  <!-- 9. Créer_ticket -->
+  <line x1="675" y1="540" x2="1000" y2="540" class="create-arrow"/>
+  <text x="837" y="535" text-anchor="middle" class="text">9. Créer_ticket()</text>
+
+  <!-- 10. Confirmation_création -->
+  <line x1="1000" y1="560" x2="675" y2="560" class="return-arrow"/>
+  <text x="837" y="555" text-anchor="middle" class="text">10. Confirmation_création</text>
+
+  <!-- 11. Mettre_à_jour -->
+  <line x1="600" y1="580" x2="600" y2="580" class="sync-arrow"/>
+  <text x="620" y="585" class="text">11. Mettre_à_jour_file_attente()</text>
+
+  <!-- 12. Notification -->
+  <line x1="525" y1="600" x2="200" y2="600" class="async-arrow"/>
+  <text x="362" y="595" text-anchor="middle" class="text">12. distribier_notification("Ticket généré")</text>
+
+  <!-- 13. Finaliser -->
+  <line x1="600" y1="620" x2="600" y2="620" class="sync-arrow"/>
+  <text x="620" y="625" class="text">13. Finaliser_génération()</text>
+
+  <!-- Legend -->
+  <rect x="20" y="700" width="1160" height="80" fill="#F5F5F5" stroke="#CCC" stroke-width="1" rx="5"/>
+  <text x="600" y="720" text-anchor="middle" class="subtitle">LÉGENDE</text>
+
+  <!-- Legend items -->
+  <line x1="50" y1="735" x2="80" y2="735" class="sync-arrow"/>
+  <text x="90" y="740" class="text">Message synchrone (SYNC)</text>
+
+  <line x1="250" y1="735" x2="280" y2="735" class="return-arrow"/>
+  <text x="290" y="740" class="text">Message de retour (RETURN)</text>
+
+  <line x1="450" y1="735" x2="480" y2="735" class="create-arrow"/>
+  <text x="490" y="740" class="text">Message de création (CREATE)</text>
+
+  <line x1="650" y1="735" x2="680" y2="735" class="async-arrow"/>
+  <text x="690" y="740" class="text">Message asynchrone (ASYNC)</text>
+
+  <!-- Color legend -->
+  <rect x="850" y="725" width="20" height="15" class="client-box"/>
+  <text x="880" y="740" class="text">Client</text>
+
+  <rect x="950" y="725" width="20" height="15" class="system-box"/>
+  <text x="980" y="740" class="text">Système</text>
+
+  <rect x="1020" y="725" width="20" height="15" class="db-box"/>
+  <text x="1050" y="740" class="text">Base de données</text>
+
+  <!-- Summary -->
+  <text x="600" y="770" text-anchor="middle" class="text">Flux : Client → Demande → Validation → Récupération → Calcul → Confirmation → Génération → Création → Notification</text>
+</svg> 
